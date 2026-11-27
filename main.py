@@ -5,7 +5,9 @@ Summarises world news of Friday 27 November 2026 in a single image.
 
 The image (``entry.png``, 1024x1024, shipped next to this file) is a
 broadsheet front page, "THE WORLD TODAY - Friday, 27 November 2026",
-with six illustrated panels covering six real stories from that day:
+with six illustrated panels covering six real stories from that day.
+The file is JPEG-encoded bytes under the ``entry.png`` name, which the
+competition allows: a PNG or a JPEG is told apart by its first bytes.
 
 1. Trump asks Putin to reduce military hostilities in Europe.
 2. Hong Kong marks one year since the high-rise fire that killed 168.
