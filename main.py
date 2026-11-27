@@ -1,117 +1,90 @@
 #!/usr/bin/env python3
-"""News-image entry for the make.fun bounty ``news-image-20261127``.
+"""The World Today — 27 November 2026.
 
-Summarises world news of Friday 27 November 2026 in a single image.
+make.fun news-image-20261127 entry: writes the front-page image for
+Friday 27 November 2026 to the output directory.
 
-The image (``entry.png``, 1024x1024, shipped next to this file) is a
-broadsheet front page, "THE WORLD TODAY - Friday, 27 November 2026",
-with six illustrated panels covering six real stories from that day.
-The file is JPEG-encoded bytes under the ``entry.png`` name, which the
-competition allows: a PNG or a JPEG is told apart by its first bytes.
+The image sits beside this program as entry.png: a broadsheet front
+page with six panels (Trump and Putin, the Hong Kong fire
+anniversary, the Jazan refinery strike, drones over Ukraine,
+Gaza and Kuwait, the EU budget) plus a footer strip (the Tube
+strike, Kim's nuclear inspection, the US storms). The file holds
+JPEG data under a .png name, which the contest allows.
 
-1. Trump asks Putin to reduce military hostilities in Europe.
-2. Hong Kong marks one year since the high-rise fire that killed 168.
-3. Houthi strike hits the Saudi Jazan refinery; one worker killed.
-4. Russian drones kill 3 in Ukraine; Kyiv's Neptune missiles hit a
-   Russian Su-34 base.
-5. Israeli strikes kill 10 in Gaza; Iranian drones kill 2 Italians
-   in Kuwait.
-6. EU leaders fail to agree the 2028-2034 budget.
-
-A footer strip adds: London Tube strike begins, Kim Jong Un inspects
-nuclear sites, US storms cut power to 900,000.
-
-How it runs
------------
+Usage:
     python3 main.py [2026-11-27]
 
-The optional date argument (or the ``MAKEFUN_DATE`` environment
-variable) selects the news day; this entry only covers 2026-11-27,
-so any other date is rejected. The program writes exactly one file,
-``entry.png``, into ``$MAKEFUN_OUTPUT_DIR`` (default ``/output``).
-
-Standard library only. No network access, no randomness, no clock
-reads: two runs write byte-identical output. Runtime is well under
-five minutes.
+Only the day above is accepted. The program copies entry.png to
+$MAKEFUN_OUTPUT_DIR/entry.png (default /output), checking the
+file's SHA-256 before and after the copy so a damaged image can
+never be submitted by accident. Pure standard library, no
+network, no clock, no random input: repeated runs write
+identical bytes.
 """
 
-import argparse
 import hashlib
 import os
 import shutil
 import sys
 
-NEWS_DATE = "2026-11-27"
-
-# SHA-256 of entry.png as shipped in this repository. The program
-# refuses to emit output that does not match, so a corrupted or
-# swapped image can never be submitted by accident.
-ENTRY_SHA256 = "adaf4644e234973b0a4e95d817c2fd80564bd94bd00ce550eba964a3b1fd25e1"
-
-STORIES = [
-    "Trump asks Putin to reduce military hostilities in Europe.",
-    "Hong Kong marks one year since the tower fire that killed 168.",
-    "Houthi strike hits the Saudi Jazan refinery; one worker killed.",
-    "Russian drones kill 3 in Ukraine; Neptune hits a Su-34 base.",
-    "Israeli strikes kill 10 in Gaza; 2 Italians dead in Kuwait.",
-    "EU leaders fail to agree the 2028-2034 budget.",
-]
+DAY = "2026-11-27"
+IMAGE = "entry.png"
+DIGEST = "adaf4644e234973b0a4e95d817c2fd80564bd94bd00ce550eba964a3b1fd25e1"
+HEADLINES = (
+    "Trump urges Putin to ease the fighting in Europe.",
+    "Hong Kong marks a year since the tower fire that killed 168.",
+    "Houthi strike on the Saudi Jazan refinery kills one worker.",
+    "Drones kill three in Ukraine; a Neptune missile hits a Su-34 base.",
+    "Ten die in Gaza strikes; two Italians die in Kuwait.",
+    "EU leaders leave the 2028-2034 budget without a deal.",
+)
 
 
-def parse_args(argv):
-    parser = argparse.ArgumentParser(
-        description="Write the 27 November 2026 news image to the output directory."
-    )
-    parser.add_argument(
-        "date",
-        nargs="?",
-        default=os.environ.get("MAKEFUN_DATE", NEWS_DATE),
-        help="news day in YYYY-MM-DD format (default: %(default)s)",
-    )
-    return parser.parse_args(argv)
+def digest_of(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        while True:
+            chunk = f.read(1 << 16)
+            if not chunk:
+                break
+            h.update(chunk)
+    return h.hexdigest()
 
 
-def sha256_file(path):
-    digest = hashlib.sha256()
-    with open(path, "rb") as handle:
-        for chunk in iter(lambda: handle.read(65536), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
+def fail(message):
+    print("error: " + message, file=sys.stderr)
+    return 1
 
 
-def main(argv=None):
-    args = parse_args(argv)
-    if args.date != NEWS_DATE:
-        print(
-            "error: this entry only covers %s (got %s)" % (NEWS_DATE, args.date),
-            file=sys.stderr,
-        )
-        return 2
-
+def run(argv):
+    if len(argv) > 1 and argv[1] in ("-h", "--help"):
+        print("usage: python3 main.py [2026-11-27]")
+        print("writes the 27 November 2026 news image to $MAKEFUN_OUTPUT_DIR")
+        return 0
+    day = argv[1] if len(argv) > 1 else os.environ.get("MAKEFUN_DATE", DAY)
+    if len(argv) > 2:
+        return fail("expected at most one date argument")
+    if day != DAY:
+        return fail("this entry only covers " + DAY + " (got " + day + ")")
     here = os.path.dirname(os.path.abspath(__file__))
-    source = os.path.join(here, "entry.png")
-    if not os.path.isfile(source):
-        print("error: entry.png missing next to main.py", file=sys.stderr)
-        return 1
-    if sha256_file(source) != ENTRY_SHA256:
-        print("error: entry.png failed its integrity check", file=sys.stderr)
-        return 1
-
-    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
-    os.makedirs(out_dir, exist_ok=True)
-    destination = os.path.join(out_dir, "entry.png")
-    shutil.copyfile(source, destination)
-    if sha256_file(destination) != ENTRY_SHA256:
-        print("error: written entry.png failed its integrity check", file=sys.stderr)
-        return 1
-
-    size = os.path.getsize(destination)
-    print("News day: %s" % NEWS_DATE)
-    for story in STORIES:
-        print("  - %s" % story)
-    print("Wrote %s (%d bytes, sha256 %s)" % (destination, size, ENTRY_SHA256))
+    src = os.path.join(here, IMAGE)
+    if not os.path.exists(src):
+        return fail(IMAGE + " is missing next to main.py")
+    if digest_of(src) != DIGEST:
+        return fail(IMAGE + " failed its integrity check")
+    out = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
+    os.makedirs(out, exist_ok=True)
+    dst = os.path.join(out, IMAGE)
+    shutil.copyfile(src, dst)
+    if digest_of(dst) != DIGEST:
+        return fail("the written " + IMAGE + " failed its integrity check")
+    print("News day: " + DAY)
+    for line in HEADLINES:
+        print("  - " + line)
+    print("Wrote " + dst + " (%d bytes, sha256 %s)"
+          % (os.path.getsize(dst), DIGEST))
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(run(sys.argv))
